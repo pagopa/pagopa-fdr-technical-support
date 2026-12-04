@@ -77,7 +77,27 @@ public enum AppErrorCodeMessageEnum {
       "3000",
       "system.error",
       RestResponse.Status.INTERNAL_SERVER_ERROR,
-      "An error occurred while invoking external services");
+      "An error occurred while invoking external services"),
+  INVALID_BLOB_CONTAINER(
+      "1008",
+      "bad.request.invalidBlobContainer",
+      RestResponse.Status.BAD_REQUEST,
+      "An error occurred while validating the provided blob container. "
+      + "The container must be fdr1-flows or fdr3-flows"),
+
+  INVALID_PROCESSING_STATUS(
+      "1009",
+      "bad.request.invalidProcessingStatus",
+      RestResponse.Status.BAD_REQUEST,
+      "An error occurred while validating the provided processing status. "
+      + "The status must be PENDING, PROCESSING or ERROR"),
+
+  INVALID_PAGE_SIZE(
+      "1010",
+      "bad.request.invalidPageSize",
+      RestResponse.Status.BAD_REQUEST,
+      "An error occurred while validating the provided page size. "
+      + "The page size must be between 1 and 1000"),;
 
 
   private final String errorCode;
