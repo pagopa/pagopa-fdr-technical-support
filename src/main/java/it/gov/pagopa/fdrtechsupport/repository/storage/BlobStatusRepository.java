@@ -154,7 +154,10 @@ public class BlobStatusRepository {
 
   private BlobStatusItem toBlobStatusItem(TaggedBlobItem blob) {
 
-    Map<String, String> tags = blob.getTags();
+    Map<String, String> tags = getBlobServiceClient()
+        .getBlobContainerClient(blob.getContainerName())
+        .getBlobClient(blob.getName())
+        .getTags();
 
     return BlobStatusItem.builder()
         .container(blob.getContainerName())
