@@ -6,6 +6,7 @@ import com.azure.core.util.BinaryData;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.BlobServiceClient;
 import com.azure.storage.blob.BlobServiceClientBuilder;
+import com.azure.storage.blob.models.BlobHttpHeaders;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import it.gov.pagopa.fdrtechsupport.controller.model.blob.response.BlobStatusItem;
@@ -406,6 +407,144 @@ class BlobStatusRepositoryTest {
     );
   }
 
+  @Test
+  @DisplayName("Find blobs by tags with pagination - OK")
+  void findByTags_pagination_ok() {
+
+    String dateFrom = "2026-11-15T00:00:00Z";
+    String dateTo = "2026-11-15T23:59:59Z";
+    String updatedAt = "2026-11-15T14:00:00Z";
+
+    Map<String, String> tags = Map.of(
+        "processingStatus", "ERROR",
+        "processingAttempt", "2",
+        "processingUpdatedAt", updatedAt);
+
+    isolateContainer(fdr3Container);
+    isolateContainer(fdr1Container);
+
+    String firstBlob =
+        uploadBlobWithName(fdr3Container, "test-pagination-a.json.zip", tags);
+
+    String secondBlob =
+        uploadBlobWithName(fdr3Container, "test-pagination-b.json.zip", tags);
+
+    BlobStatusResponse allResults =
+        blobStatusRepository.findByTags(
+            FDR3_CONTAINER,
+            "ERROR",
+            dateFrom,
+            dateTo,
+            100,
+            null);
+
+    assertEquals(2, allResults.getCount());
+    findItem(allResults, firstBlob);
+    findItem(allResults, secondBlob);
+
+    BlobStatusResponse firstPage =
+        blobStatusRepository.findByTags(
+            FDR3_CONTAINER,
+            "ERROR",
+            dateFrom,
+            dateTo,
+            1,
+            null);
+
+    assertNotNull(firstPage);
+    assertEquals(1, firstPage.getCount());
+    assertEquals(1, firstPage.getItems().size());
+    assertNotNull(firstPage.getContinuationToken());
+    assertFalse(firstPage.getContinuationToken().isBlank());
+
+    BlobStatusResponse secondPage =
+        blobStatusRepository.findByTags(
+            FDR3_CONTAINER,
+            "ERROR",
+            dateFrom,
+            dateTo,
+            1,
+            firstPage.getContinuationToken());
+
+    assertNotNull(secondPage);
+    assertEquals(1, secondPage.getCount());
+    assertEquals(1, secondPage.getItems().size());
+
+    String firstResult =
+        firstPage.getItems().get(0).getBlobName();
+
+    String secondResult =
+        secondPage.getItems().get(0).getBlobName();
+
+    assertNotEquals(firstResult, secondResult);
+
+    List<String> expectedBlobs =
+        List.of(firstBlob, secondBlob);
+
+    assertTrue(expectedBlobs.contains(firstResult));
+    assertTrue(expectedBlobs.contains(secondResult));
+
+    assertNull(secondPage.getContinuationToken());
+  }
+
+  @Test
+  @DisplayName("Find blobs by tags without date filters - OK")
+  void findByTags_withoutDateFilters_ok() {
+
+    String blobName = uploadBlob(
+        fdr3Container,
+        ".json.zip",
+        Map.of(
+            "processingStatus", "ERROR",
+            "processingAttempt", "2",
+            "processingUpdatedAt", UPDATED_AT));
+
+    BlobStatusResponse response = blobStatusRepository.findByTags(
+        FDR3_CONTAINER,
+        "ERROR",
+        null,
+        null,
+        100,
+        null);
+
+    BlobStatusItem item = findItem(response, blobName);
+
+    assertEquals(fdr3ContainerName, item.getContainer());
+    assertEquals(blobName, item.getBlobName());
+    assertEquals("ERROR", item.getProcessingStatus());
+    assertEquals(2, item.getProcessingAttempt());
+    assertEquals(UPDATED_AT, item.getProcessingUpdatedAt());
+  }
+
+  @Test
+  @DisplayName("Find blobs by container only - OK")
+  void findByTags_containerOnly_ok() {
+
+    String blobName = uploadBlob(
+        fdr1Container,
+        ".xml.zip",
+        Map.of(
+            "processingStatus", "PENDING",
+            "processingAttempt", "0",
+            "processingUpdatedAt", UPDATED_AT));
+
+    BlobStatusResponse response = blobStatusRepository.findByTags(
+        FDR1_CONTAINER,
+        null,
+        null,
+        null,
+        100,
+        null);
+
+    BlobStatusItem item = findItem(response, blobName);
+
+    assertEquals(fdr1ContainerName, item.getContainer());
+    assertEquals(blobName, item.getBlobName());
+    assertEquals("PENDING", item.getProcessingStatus());
+    assertEquals(0, item.getProcessingAttempt());
+    assertEquals(UPDATED_AT, item.getProcessingUpdatedAt());
+  }
+
   // ---------------- helpers ----------------
 
   private String uploadBlob(
@@ -413,19 +552,54 @@ class BlobStatusRepositoryTest {
       String extension,
       Map<String, String> tags) {
 
-    String blobName = "test-" + UUID.randomUUID() + extension;
+    return uploadBlobWithName(
+        container, "test-" + UUID.randomUUID() + extension, tags);
+  }
+
+  private String uploadBlobWithName(
+      BlobContainerClient container,
+      String blobName,
+      Map<String, String> tags) {
 
     var blobClient = container.getBlobClient(blobName);
 
     blobClient.upload(BinaryData.fromString("test-content"), true);
 
-    cleanupActions.add(() -> blobClient.deleteIfExists());
+    cleanupActions.add(blobClient::deleteIfExists);
 
     if (!tags.isEmpty()) {
       blobClient.setTags(tags);
     }
 
     return blobName;
+  }
+
+  private void isolateContainer(BlobContainerClient container) {
+
+    container.listBlobs().stream().toList().forEach(item -> {
+      var client = container.getBlobClient(item.getName());
+      var props = client.getProperties();
+
+      byte[] content = client.downloadContent().toBytes();
+      Map<String, String> tags = client.getTags();
+      Map<String, String> metadata = props.getMetadata();
+      String contentType = props.getContentType();
+
+      client.delete();
+
+      cleanupActions.add(() -> {
+        var restored = container.getBlobClient(item.getName());
+        restored.upload(BinaryData.fromBytes(content), true);
+        restored.setHttpHeaders(
+            new BlobHttpHeaders().setContentType(contentType));
+        if (metadata != null && !metadata.isEmpty()) {
+          restored.setMetadata(metadata);
+        }
+        if (!tags.isEmpty()) {
+          restored.setTags(tags);
+        }
+      });
+    });
   }
 
   private BlobStatusItem findItem(
