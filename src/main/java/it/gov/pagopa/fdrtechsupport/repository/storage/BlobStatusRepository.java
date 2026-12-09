@@ -11,6 +11,7 @@ import it.gov.pagopa.fdrtechsupport.controller.model.blob.response.BlobStatusRes
 import it.gov.pagopa.fdrtechsupport.util.error.enums.AppErrorCodeMessageEnum;
 import it.gov.pagopa.fdrtechsupport.util.error.exception.AppException;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -27,13 +28,13 @@ public class BlobStatusRepository {
   private static final String PROCESSING_UPDATED_AT = "processingUpdatedAt";
 
   @ConfigProperty(name = "blob-storage.fdr.connection-string")
-  private String blobConnectionString;
+  String blobConnectionString;
 
   @ConfigProperty(name = "blob-storage.fdr1.container-name")
-  private String fdr1ContainerName;
+  String fdr1ContainerName;
 
   @ConfigProperty(name = "blob-storage.fdr3.container-name")
-  private String fdr3ContainerName;
+  String fdr3ContainerName;
 
   private BlobServiceClient blobServiceClient;
 
@@ -78,25 +79,31 @@ public class BlobStatusRepository {
             .build();
       }
 
-      PagedResponse<TaggedBlobItem> page = pages.next();
+      try (PagedResponse<TaggedBlobItem> page = pages.next()) {
 
-      List<BlobStatusItem> items =
-          page.getValue().stream()
-              .map(this::toBlobStatusItem)
-              .toList();
+        List<BlobStatusItem> items =
+            page.getValue().stream()
+                .map(this::toBlobStatusItem)
+                .toList();
 
-      log.debug(
-          "Found [{}] blobs matching the processing tags",
-          items.size());
+        log.debug(
+            "Found [{}] blobs matching the processing tags",
+            items.size());
 
-      return BlobStatusResponse.builder()
-          .items(items)
-          .count(items.size())
-          .continuationToken(page.getContinuationToken())
-          .build();
+        return BlobStatusResponse.builder()
+            .items(items)
+            .count(items.size())
+            .continuationToken(page.getContinuationToken())
+            .build();
+      }
 
     } catch (BlobStorageException e) {
       log.error("Error executing BLOB index tags query", e);
+
+      throw new AppException(AppErrorCodeMessageEnum.ERROR);
+
+    } catch (IOException e) {
+      log.error("Error closing BLOB index tags page", e);
 
       throw new AppException(AppErrorCodeMessageEnum.ERROR);
     }
