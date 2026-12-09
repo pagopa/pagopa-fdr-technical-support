@@ -306,6 +306,61 @@
 				}
 			},
 			"response": []
+		},
+		{
+			"name": "API 8 - Get FDR blob processing status",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{ts-host}}/fdr/blobs/status?container=fdr3-flows&status=ERROR&pageSize=100",
+					"host": [
+						"{{ts-host}}"
+					],
+					"path": [
+						"fdr",
+						"blobs",
+						"status"
+					],
+					"query": [
+						{
+							"key": "container",
+							"value": "fdr3-flows",
+							"description": "Required. Allowed values: fdr1-flows, fdr3-flows"
+						},
+						{
+							"key": "status",
+							"value": "ERROR",
+							"description": "Allowed values: PENDING, PROCESSING, ERROR"
+						},
+						{
+							"key": "dateFrom",
+							"value": "2026-12-04T00:00:00Z",
+							"description": "Start date of the last processing update (UTC)",
+							"disabled": true
+						},
+						{
+							"key": "dateTo",
+							"value": "2026-12-04T23:59:59Z",
+							"description": "End date of the last processing update (UTC)",
+							"disabled": true
+						},
+						{
+							"key": "pageSize",
+							"value": "100",
+							"description": "Page size between 1 and 1000. Default: 100"
+						},
+						{
+							"key": "continuationToken",
+							"value": "",
+							"description": "Continuation token returned by the previous response",
+							"disabled": true
+						}
+					]
+				},
+				"description": "Retrieves FDR1 and FDR3 blob processing statuses using Azure Blob Index Tags. Search results are subject to eventual consistency."
+			},
+			"response": []
 		}
 	],
 	"auth": {

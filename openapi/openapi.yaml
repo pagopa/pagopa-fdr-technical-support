@@ -205,7 +205,7 @@ info:
     **FDR-1009** | *INVALID_PROCESSING_STATUS* | bad.request.invalidProcessingStatus | An error occurred while validating the provided processing <br>status. The status must be PENDING, PROCESSING or ERROR
     **FDR-1010** | *INVALID_PAGE_SIZE* | bad.request.invalidPageSize | An error occurred while validating the provided page <br>size. The page size must be between 1 and 1000
   termsOfService: https://www.pagopa.gov.it/
-  title: Fdr technical support - Api
+  title: Fdr technical support - Api (DEV)
   version: 1.1.10
 servers:
 - url: http://localhost:8080
