@@ -62,7 +62,7 @@ public class BlobStatusRepository {
     String query = buildQuery(containerName, status, dateFrom, dateTo);
 
     try {
-      log.debug("Executing BLOB index tags query [{}]", query);
+      log.debug("Executing BLOB index tags query");
 
       PagedIterable<TaggedBlobItem> blobs =
           getBlobServiceClient().findBlobsByTags(query);
@@ -96,10 +96,7 @@ public class BlobStatusRepository {
           .build();
 
     } catch (BlobStorageException e) {
-      log.error(
-          "Error executing BLOB index tags query [{}]",
-          query,
-          e);
+      log.error("Error executing BLOB index tags query", e);
 
       throw new AppException(AppErrorCodeMessageEnum.ERROR);
     }

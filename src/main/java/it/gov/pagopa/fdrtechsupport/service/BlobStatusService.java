@@ -48,16 +48,8 @@ public class BlobStatusService {
 
     validatePageSize(effectivePageSize);
 
-    log.debug(
-        "Searching FDR blobs with container [{}], status [{}], "
-        + "dateFrom [{}], dateTo [{}], pageSize [{}]",
-        container,
-        status,
-        dateFrom,
-        dateTo,
-        effectivePageSize);
+    log.debug("Searching FDR blobs by processing tags");
 
-    // retrieve blobs matching the processing tags
     BlobStatusResponse response =
         blobStatusRepository.findByTags(
             container,
