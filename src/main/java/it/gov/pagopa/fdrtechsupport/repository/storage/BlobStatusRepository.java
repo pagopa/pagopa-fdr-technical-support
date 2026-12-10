@@ -116,6 +116,9 @@ public class BlobStatusRepository {
           String.format("\"%s\" >= '0'", PROCESSING_STATUS));
     }
 
+    conditions.add(
+        String.format("\"%s\" >= '0'", PROCESSING_ATTEMPT));
+
     if (dateFrom != null) {
       conditions.add(
           String.format(
@@ -126,6 +129,11 @@ public class BlobStatusRepository {
       conditions.add(
           String.format(
               "\"%s\" <= '%s'", PROCESSING_UPDATED_AT, dateTo));
+    }
+
+    if (dateFrom == null && dateTo == null) {
+      conditions.add(
+          String.format("\"%s\" >= '0'", PROCESSING_UPDATED_AT));
     }
 
     return String.join(" AND ", conditions);
@@ -147,10 +155,7 @@ public class BlobStatusRepository {
 
   private BlobStatusItem toBlobStatusItem(TaggedBlobItem blob) {
 
-    Map<String, String> tags = blobServiceClient
-        .getBlobContainerClient(blob.getContainerName())
-        .getBlobClient(blob.getName())
-        .getTags();
+    Map<String, String> tags = blob.getTags();
 
     return BlobStatusItem.builder()
         .container(blob.getContainerName())

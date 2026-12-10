@@ -311,8 +311,8 @@ class BlobStatusRepositoryTest {
   }
 
   @Test
-  @DisplayName("Return null when processing attempt is missing")
-  void findByTags_missingAttempt_ok() {
+  @DisplayName("Exclude blobs without processing attempt tag")
+  void findByTags_missingAttempt_excluded() {
 
     String blobName = uploadBlob(
         fdr3Container,
@@ -333,8 +333,37 @@ class BlobStatusRepositoryTest {
             null
         );
 
-    assertNull(findItem(response, blobName).getProcessingAttempt());
+    assertFalse(response.getItems().stream()
+        .anyMatch(item -> blobName.equals(item.getBlobName())));
   }
+
+  @Test
+  @DisplayName("Exclude blobs without processing updated at tag")
+  void findByTags_missingUpdatedAt_excluded() {
+
+    String blobName = uploadBlob(
+        fdr3Container,
+        ".json.zip",
+        Map.of(
+            "processingStatus", "ERROR",
+            "processingAttempt", "2"
+        )
+    );
+
+    BlobStatusResponse response =
+        blobStatusRepository.findByTags(
+            FDR3_CONTAINER,
+            "ERROR",
+            null,
+            null,
+            100,
+            null
+        );
+
+    assertFalse(response.getItems().stream()
+        .anyMatch(item -> blobName.equals(item.getBlobName())));
+  }
+
 
   @Test
   @DisplayName("Return null when processing attempt is not numeric")
