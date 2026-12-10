@@ -326,20 +326,22 @@
           {
             "description": "The starting date of the last processing update",
             "example": "2026-11-10T00:00:00Z",
-            "name": "dateFrom",
-            "in": "query",
             "schema": {
+              "format": "date-time",
               "type": "string"
-            }
+            },
+            "name": "dateFrom",
+            "in": "query"
           },
           {
             "description": "The ending date of the last processing update",
             "example": "2026-11-10T23:59:59Z",
-            "name": "dateTo",
-            "in": "query",
             "schema": {
+              "format": "date-time",
               "type": "string"
-            }
+            },
+            "name": "dateTo",
+            "in": "query"
           },
           {
             "description": "The maximum number of blobs returned per page",

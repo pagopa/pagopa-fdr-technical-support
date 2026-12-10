@@ -3,7 +3,6 @@ package it.gov.pagopa.fdrtechsupport.repository.storage;
 import com.azure.core.http.rest.PagedIterable;
 import com.azure.core.http.rest.PagedResponse;
 import com.azure.storage.blob.BlobServiceClient;
-import com.azure.storage.blob.BlobServiceClientBuilder;
 import com.azure.storage.blob.models.BlobStorageException;
 import com.azure.storage.blob.models.TaggedBlobItem;
 import it.gov.pagopa.fdrtechsupport.controller.model.blob.response.BlobStatusItem;
@@ -11,6 +10,7 @@ import it.gov.pagopa.fdrtechsupport.controller.model.blob.response.BlobStatusRes
 import it.gov.pagopa.fdrtechsupport.util.error.enums.AppErrorCodeMessageEnum;
 import it.gov.pagopa.fdrtechsupport.util.error.exception.AppException;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -27,28 +27,14 @@ public class BlobStatusRepository {
   private static final String PROCESSING_ATTEMPT = "processingAttempt";
   private static final String PROCESSING_UPDATED_AT = "processingUpdatedAt";
 
-  @ConfigProperty(name = "blob-storage.fdr.connection-string")
-  String blobConnectionString;
-
   @ConfigProperty(name = "blob-storage.fdr1.container-name")
   String fdr1ContainerName;
 
   @ConfigProperty(name = "blob-storage.fdr3.container-name")
   String fdr3ContainerName;
 
-  private BlobServiceClient blobServiceClient;
-
-  private synchronized BlobServiceClient getBlobServiceClient() {
-
-    if (this.blobServiceClient == null) {
-      this.blobServiceClient =
-          new BlobServiceClientBuilder()
-              .connectionString(blobConnectionString)
-              .buildClient();
-    }
-
-    return this.blobServiceClient;
-  }
+  @Inject
+  BlobServiceClient blobServiceClient;
 
   public BlobStatusResponse findByTags(
       String container,
@@ -66,7 +52,7 @@ public class BlobStatusRepository {
       log.debug("Executing BLOB index tags query");
 
       PagedIterable<TaggedBlobItem> blobs =
-          getBlobServiceClient().findBlobsByTags(query);
+          blobServiceClient.findBlobsByTags(query);
 
       Iterator<PagedResponse<TaggedBlobItem>> pages =
           blobs.iterableByPage(continuationToken, pageSize).iterator();
@@ -161,7 +147,7 @@ public class BlobStatusRepository {
 
   private BlobStatusItem toBlobStatusItem(TaggedBlobItem blob) {
 
-    Map<String, String> tags = getBlobServiceClient()
+    Map<String, String> tags = blobServiceClient
         .getBlobContainerClient(blob.getContainerName())
         .getBlobClient(blob.getName())
         .getTags();

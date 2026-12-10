@@ -11,6 +11,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -67,12 +68,14 @@ public interface IBlobStatusController {
       @RestQuery
       @Parameter(
           description = "The starting date of the last processing update",
-          example = "2026-11-10T00:00:00Z")
+          example = "2026-11-10T00:00:00Z",
+          schema = @Schema(type = SchemaType.STRING, format = "date-time"))
       String dateFrom,
       @RestQuery
       @Parameter(
           description = "The ending date of the last processing update",
-          example = "2026-11-10T23:59:59Z")
+          example = "2026-11-10T23:59:59Z",
+          schema = @Schema(type = SchemaType.STRING, format = "date-time"))
       String dateTo,
       @RestQuery
       @DefaultValue("100")

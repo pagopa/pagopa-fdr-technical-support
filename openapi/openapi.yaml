@@ -196,7 +196,7 @@ info:
     **FDR-1010** | *INVALID_PAGE_SIZE* | bad.request.invalidPageSize | An error occurred while validating the provided page <br>size. The page size must be between 1 and 1000
   termsOfService: https://www.pagopa.gov.it/
   title: Fdr technical support - Api (DEV)
-  version: 1.1.10-1-PIDM-2660-api-stato-flussi
+  version: 1.1.10
 servers:
   - url: http://localhost:8080
     description: Localhost base URL
@@ -244,46 +244,46 @@ paths:
       tags:
         - FDR Blob Status
       parameters:
-        - description: The blob container used as a search filter
-          example: fdr3-flows
-          required: true
-          name: container
-          in: query
-          schema:
-            type: string
-        - description: The continuation token used to retrieve the next page
-          name: continuationToken
-          in: query
-          schema:
-            type: string
-        - description: The starting date of the last processing update
-          example: 2026-11-10T00:00:00Z
-          name: dateFrom
-          in: query
-          schema:
-            type: string
-        - description: The ending date of the last processing update
-          example: 2026-11-10T23:59:59Z
-          name: dateTo
-          in: query
-          schema:
-            type: string
-        - description: The maximum number of blobs returned per page
-          example: 100
-          name: pageSize
-          in: query
-          schema:
-            type: integer
-            format: int32
-            maximum: 1000
-            minimum: 1
-            default: "100"
-        - description: The current processing status of the blob
-          example: ERROR
-          name: status
-          in: query
-          schema:
-            type: string
+      - description: The blob container used as a search filter
+        example: fdr3-flows
+        required: true
+        name: container
+        in: query
+        schema:
+          type: string
+      - description: The continuation token used to retrieve the next page
+        name: continuationToken
+        in: query
+        schema:
+          type: string
+      - description: The starting date of the last processing update
+        example: 2026-11-10T00:00:00Z
+        name: dateFrom
+        in: query
+        schema:
+          type: string
+      - description: The ending date of the last processing update
+        example: 2026-11-10T23:59:59Z
+        name: dateTo
+        in: query
+        schema:
+          type: string
+      - description: The maximum number of blobs returned per page
+        example: 100
+        name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 1000
+          minimum: 1
+          default: "100"
+      - description: The current processing status of the blob
+        example: ERROR
+        name: status
+        in: query
+        schema:
+          type: string
       responses:
         "200":
           description: Success

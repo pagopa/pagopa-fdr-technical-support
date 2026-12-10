@@ -215,37 +215,55 @@ class BlobStatusServiceTest {
   }
 
   @Test
-  @DisplayName("getBlobStatus - date with milliseconds - KO")
-  void getBlobStatus_dateWithMilliseconds_ko() {
+  @DisplayName("getBlobStatus - dates with milliseconds - OK")
+  void getBlobStatus_dateWithMilliseconds_ok() {
 
-    AppException ex = assertThrows(
-        AppException.class,
-        () -> blobStatusService.getBlobStatus(
-            "fdr3-flows", "ERROR",
-            "2026-12-01T00:00:00.123Z", null, 100, null));
+    String dateFrom = "2026-12-01T00:00:00.123Z";
+    String dateTo = "2026-12-04T23:59:59.999Z";
 
-    assertEquals(
-        AppErrorCodeMessageEnum.DATE_BAD_REQUEST,
-        ex.getCodeMessage());
+    String normalizedFrom = "2026-12-01T00:00:01Z";
+    String normalizedTo = "2026-12-04T23:59:59Z";
 
-    verifyNoInteractions(blobStatusRepository);
+    when(blobStatusRepository.findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null))
+        .thenReturn(emptyResponse());
+
+    BlobStatusResponse result = blobStatusService.getBlobStatus(
+        "fdr3-flows", "ERROR",
+        dateFrom, dateTo, 100, null);
+
+    assertNotNull(result);
+
+    verify(blobStatusRepository).findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null);
   }
 
   @Test
-  @DisplayName("getBlobStatus - date with timezone offset - KO")
-  void getBlobStatus_dateWithOffset_ko() {
+  @DisplayName("getBlobStatus - dates with timezone offset - OK")
+  void getBlobStatus_dateWithOffset_ok() {
 
-    AppException ex = assertThrows(
-        AppException.class,
-        () -> blobStatusService.getBlobStatus(
-            "fdr3-flows", "ERROR",
-            "2026-12-01T01:00:00+01:00", null, 100, null));
+    String dateFrom = "2026-12-01T01:00:00+01:00";
+    String dateTo = "2026-12-04T18:59:59-05:00";
 
-    assertEquals(
-        AppErrorCodeMessageEnum.DATE_BAD_REQUEST,
-        ex.getCodeMessage());
+    String normalizedFrom = "2026-12-01T00:00:00Z";
+    String normalizedTo = "2026-12-04T23:59:59Z";
 
-    verifyNoInteractions(blobStatusRepository);
+    when(blobStatusRepository.findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null))
+        .thenReturn(emptyResponse());
+
+    BlobStatusResponse result = blobStatusService.getBlobStatus(
+        "fdr3-flows", "ERROR",
+        dateFrom, dateTo, 100, null);
+
+    assertNotNull(result);
+
+    verify(blobStatusRepository).findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null);
   }
 
   @Test
@@ -282,6 +300,69 @@ class BlobStatusServiceTest {
 
     verify(blobStatusRepository).findByTags(
         "fdr3-flows", "ERROR", date, date, 100, null);
+  }
+
+  @Test
+  @DisplayName("getBlobStatus - dates with offset and milliseconds - OK")
+  void getBlobStatus_dateWithOffsetAndMilliseconds_ok() {
+
+    String dateFrom = "2026-12-01T01:00:00.123+01:00";
+    String dateTo = "2026-12-04T18:59:59.999-05:00";
+
+    String normalizedFrom = "2026-12-01T00:00:01Z";
+    String normalizedTo = "2026-12-04T23:59:59Z";
+
+    when(blobStatusRepository.findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null))
+        .thenReturn(emptyResponse());
+
+    BlobStatusResponse result = blobStatusService.getBlobStatus(
+        "fdr3-flows", "ERROR",
+        dateFrom, dateTo, 100, null);
+
+    assertNotNull(result);
+
+    verify(blobStatusRepository).findByTags(
+        "fdr3-flows", "ERROR",
+        normalizedFrom, normalizedTo, 100, null);
+  }
+
+  @Test
+  @DisplayName("getBlobStatus - empty normalized date range - OK")
+  void getBlobStatus_emptyNormalizedDateRange_ok() {
+
+    BlobStatusResponse result = blobStatusService.getBlobStatus(
+        "fdr3-flows", "ERROR",
+        "2026-12-01T00:00:00.100Z",
+        "2026-12-01T00:00:00.900Z",
+        100, null);
+
+    assertNotNull(result);
+    assertTrue(result.getItems().isEmpty());
+    assertEquals(0, result.getCount());
+    assertNull(result.getContinuationToken());
+
+    verifyNoInteractions(blobStatusRepository);
+  }
+
+  @Test
+  @DisplayName("getBlobStatus - invalid date range with offset - KO")
+  void getBlobStatus_invalidDateRangeWithOffset_ko() {
+
+    AppException ex = assertThrows(
+        AppException.class,
+        () -> blobStatusService.getBlobStatus(
+            "fdr3-flows", "ERROR",
+            "2026-12-01T10:00:00Z",
+            "2026-12-01T11:00:00+02:00",
+            100, null));
+
+    assertEquals(
+        AppErrorCodeMessageEnum.DATE_BAD_REQUEST,
+        ex.getCodeMessage());
+
+    verifyNoInteractions(blobStatusRepository);
   }
 
   @Test

@@ -7,6 +7,8 @@ import it.gov.pagopa.fdrtechsupport.util.error.exception.AppException;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,7 +42,10 @@ public class BlobStatusService {
     // validate search filters
     validateContainer(container);
     validateStatus(status);
-    validateDateRange(dateFrom, dateTo);
+    Instant from = parseDate(dateFrom);
+    Instant to = parseDate(dateTo);
+
+    validateDateRange(from, to);
 
     // extract page size default if not set
     int effectivePageSize =
@@ -48,14 +53,29 @@ public class BlobStatusService {
 
     validatePageSize(effectivePageSize);
 
+    Instant normalizedFrom = normalizeDateFrom(from);
+    Instant normalizedTo = normalizeDateTo(to);
+
+    // No stored timestamp can match this interval
+    if (normalizedFrom != null
+        && normalizedTo != null
+        && normalizedFrom.isAfter(normalizedTo)) {
+
+      return BlobStatusResponse.builder()
+          .items(List.of())
+          .count(0)
+          .continuationToken(null)
+          .build();
+    }
+
     log.debug("Searching FDR blobs by processing tags");
 
     BlobStatusResponse response =
         blobStatusRepository.findByTags(
             container,
             status,
-            dateFrom,
-            dateTo,
+            normalizedFrom == null ? null : normalizedFrom.toString(),
+            normalizedTo == null ? null : normalizedTo.toString(),
             effectivePageSize,
             continuationToken);
 
@@ -82,10 +102,7 @@ public class BlobStatusService {
     }
   }
 
-  private void validateDateRange(String dateFrom, String dateTo) {
-
-    Instant from = parseDate(dateFrom);
-    Instant to = parseDate(dateTo);
+  private void validateDateRange(Instant from, Instant to) {
 
     if (from != null && to != null && from.isAfter(to)) {
       throw new AppException(
@@ -100,21 +117,36 @@ public class BlobStatusService {
     }
 
     try {
-      Instant instant = Instant.parse(date);
-
-      if (!instant.toString().equals(date)
-          || instant.getNano() != 0) {
-        throw new AppException(
-            AppErrorCodeMessageEnum.DATE_BAD_REQUEST);
-      }
-
-      return instant;
+      return Instant.parse(date);
 
     } catch (DateTimeParseException e) {
       throw new AppException(
           AppErrorCodeMessageEnum.DATE_BAD_REQUEST);
     }
   }
+
+  private Instant normalizeDateFrom(Instant date) {
+
+    if (date == null) {
+      return null;
+    }
+
+    Instant truncated = date.truncatedTo(ChronoUnit.SECONDS);
+
+    return date.getNano() == 0
+        ? truncated
+        : truncated.plusSeconds(1);
+  }
+
+  private Instant normalizeDateTo(Instant date) {
+
+    if (date == null) {
+      return null;
+    }
+
+    return date.truncatedTo(ChronoUnit.SECONDS);
+  }
+
 
   private void validatePageSize(int pageSize) {
 
