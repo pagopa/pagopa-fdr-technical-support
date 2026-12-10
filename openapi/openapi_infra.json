@@ -255,7 +255,7 @@
   "info": {
     "termsOfService": "https://www.pagopa.gov.it/",
     "title": "Fdr technical support - Api",
-    "version": "1.1.10-1-PIDM-2660-api-stato-flussi"
+    "version": "1.1.10-2-PIDM-2660-api-stato-flussi"
   },
   "servers": [
     {
