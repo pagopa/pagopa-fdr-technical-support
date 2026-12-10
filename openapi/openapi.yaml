@@ -2,6 +2,57 @@
 openapi: 3.1.0
 components:
   schemas:
+    BlobStatusItem:
+      type: object
+      properties:
+        container:
+          type: string
+          description: The blob container name
+          examples:
+            - fdr1-flows
+            - fdr3-flows
+        blobName:
+          type: string
+          description: The blob name
+          examples:
+            - 2026-11-10-123456789.xml.zip
+            - 2026-11-10-123456789.json.zip
+        processingStatus:
+          type: string
+          description: The current processing status of the blob
+          examples:
+            - ERROR
+          enum:
+            - PENDING
+            - PROCESSING
+            - ERROR
+        processingAttempt:
+          type: integer
+          format: int32
+          description: The number of processing attempts
+          examples:
+            - 2
+        processingUpdatedAt:
+          type: string
+          description: The UTC timestamp of the last processing status update
+          format: date-time
+          examples:
+            - 2026-11-10T14:00:00Z
+    BlobStatusResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BlobStatusItem"
+          description: The list of blobs matching the search filters
+        count:
+          type: integer
+          format: int32
+          description: "The number of blobs returned in the current page, example = \"100\""
+        continuationToken:
+          type: string
+          description: The opaque continuation token used to retrieve the next page. Null if no further pages are available
     FlowBaseInfo:
       type: object
       properties:
@@ -138,10 +189,14 @@ info:
     **FDR-1006** | *BAD_REQUEST_INPUT_JSON_NON_VALID_<br>FORMAT* | Bad request. The format of JSON request is not valid. | An error occurred during execution of analysis of JSON <br>request, in particular regarding its format
     **FDR-1007** | *INVALID_FILE_TYPE* | Invalid file type specified. | An error occurred while validating the provided file <br>type. The file must be of type xml or json
     **FDR-2000** | *FLOW_NOT_FOUND* | No flow found | An error occurred during the search of flow. The needed <br>flow does not exists in current environment
+    **FDR-2001** | *INVALID_BLOB_CONTENT* | invalid.blob.content | Flow content is present but invalid/corrupted
     **FDR-3000** | *UNAUTHORIZED_CLIENT* | An unexpected error has occurred. Please contact support | An error occurred while invoking external services
+    **FDR-1008** | *INVALID_BLOB_CONTAINER* | bad.request.invalidBlobContainer | An error occurred while validating the provided blob <br>container. The container must be fdr1-flows or fdr3-flows
+    **FDR-1009** | *INVALID_PROCESSING_STATUS* | bad.request.invalidProcessingStatus | An error occurred while validating the provided processing <br>status. The status must be PENDING, PROCESSING or ERROR
+    **FDR-1010** | *INVALID_PAGE_SIZE* | bad.request.invalidPageSize | An error occurred while validating the provided page <br>size. The page size must be between 1 and 1000
   termsOfService: https://www.pagopa.gov.it/
-  title: Fdr technical support - Api
-  version: 1.1.10
+  title: Fdr technical support - Api (DEV)
+  version: 1.1.10-2-PIDM-2660-api-stato-flussi
 servers:
   - url: http://localhost:8080
     description: Localhost base URL
@@ -156,6 +211,8 @@ servers:
           - api.platform.pagopa.it
         default: api.dev.platform.pagopa.it
 tags:
+  - name: FDR Blob Status
+    description: APIs for inspecting FDR blob processing status
   - name: Info
     description: Info operations
   - name: Organization
@@ -163,6 +220,83 @@ tags:
   - name: PSP
     description: APIs for inspecting PSP usage of flows
 paths:
+  /fdr/blobs/status:
+    get:
+      summary: Retrieve FDR blob processing status
+      description: |
+        ## Description:
+        Retrieves FDR1 and FDR3 blobs based on their processing tags.
+
+        ## API properties:
+        PROPERTY | VALUE
+        - | -
+        ***Internal*** | Y
+        ***External*** | Y
+        ***Synchronous*** | Synchronous
+        ***Authorization*** | N
+        ***Authentication*** | Y (Subscription Key)
+        ***TPS*** | 1.0/sec
+        ***Idempotency*** | Y
+        ***Stateless*** | Y
+        ***Read/Write Intensive*** | Read
+        ***Cacheable*** | N
+      operationId: IBlobStatusController_getBlobStatus
+      tags:
+        - FDR Blob Status
+      parameters:
+        - description: The blob container used as a search filter
+          example: fdr3-flows
+          required: true
+          name: container
+          in: query
+          schema:
+            type: string
+        - description: The continuation token used to retrieve the next page
+          name: continuationToken
+          in: query
+          schema:
+            type: string
+        - description: The starting date of the last processing update
+          example: 2026-11-10T00:00:00Z
+          schema:
+            format: date-time
+            type: string
+          name: dateFrom
+          in: query
+        - description: The ending date of the last processing update
+          example: 2026-11-10T23:59:59Z
+          schema:
+            format: date-time
+            type: string
+          name: dateTo
+          in: query
+        - description: The maximum number of blobs returned per page
+          example: 100
+          name: pageSize
+          in: query
+          schema:
+            type: integer
+            format: int32
+            maximum: 1000
+            minimum: 1
+            default: "100"
+        - description: The current processing status of the blob
+          example: ERROR
+          name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlobStatusResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse400"
+        "500":
+          $ref: "#/components/responses/ErrorResponse500"
   /info:
     get:
       summary: Health-check
