@@ -66,7 +66,7 @@ microservice-chart:
     JAVA_OPTS: "-XX:-UseBASE64Intrinsics"
     APP_ENVIRONMENT: "dev"
     TZ: "Europe/Rome"
-    OTEL_ENDPOINT: "http://otel-collector.elastic-system.svc.cluster.local:4317"
+    OTEL_ENDPOINT: "http://otel-scalable-lb-collector.otel.svc.cluster.local:4317"
     FDR_ENDPOINT: "https://api.dev.platform.pagopa.it/fdr-internal/service/v1"
     LOG_LEVEL: "DEBUG"
     QUERY_LOG_LEVEL: "OFF"
